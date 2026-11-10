@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Sticker Generator</title>
+    <!-- Loaded lighter font weights for ink saving -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- FIX: Downgraded to v0.9.2 to prevent Google Sites CSP Worker block -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* General Reset & Layout */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { display: flex; height: 100vh; background-color: #f4f4f5; overflow: hidden; justify-content: center; align-items: center; }
+        
+        /* Left Side: Input Form */
+        .form-container { width: 45%; padding: 40px; overflow-y: auto; background: #fff; border-right: 1px solid #ddd; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+        .form-container h2 { margin-bottom: 25px; color: #333; font-size: 22px;}
+        
+        /* Form Layout Beautification */
+        .form-group { margin-bottom: 18px; position: relative; }
+        .form-row { display: flex; gap: 15px; margin-bottom: 18px; }
+        .form-row .form-group { flex: 1; margin-bottom: 0; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; color: #444; }
+        input[type="text"], input[type="number"], select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; transition: border-color 0.2s;}
+        input[type="text"]:focus, input[type="number"]:focus, select:focus { outline: none; border-color: #0b379e; }
+        
+        .radio-group { display: flex; gap: 15px; margin-top: 5px; font-size: 14px;}
+        .error { color: #dc2626; font-size: 12px; display: none; margin-top: 5px; font-weight: 600; }
+        .hidden { display: none !important; }
+        
+        /* Autocomplete List */
+        .autocomplete-list { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #ccc; border-top: none; border-radius: 0 0 6px 6px; z-index: 10; list-style: none; max-height: 150px; overflow-y: auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .autocomplete-list li { padding: 10px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #eee; }
+        .autocomplete-list li:last-child { border-bottom: none; }
+        .autocomplete-list li:hover { background: #f0f4ff; color: #0b379e; font-weight: 600; }
+
+        /* Action Buttons */
+        .btn-group { display: flex; gap: 10px; margin-top: 25px; flex-wrap: wrap; }
+        button { padding: 12px; border: none; cursor: pointer; border-radius: 6px; font-weight: 600; font-size: 13px; flex: 1; min-width: 120px; transition: opacity 0.2s;}
+        .btn-print { background: #0b379e; color: #fff; }
+        .btn-pdf { background: #001d45; color: #fff; }
+        .btn-clear { background: #5f0101; color: #fff; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Right Side: Preview Container */
+        .preview-container { width: 55%; display: flex; justify-content: center; align-items: center; background: #e5e7eb; overflow: auto; padding: 20px; height: 100vh;}
+        
+        /* A6 Paper Styling */
+        .a6-paper {
+            width: 105mm;
+            height: 148.5mm;
+            max-height: 148.5mm;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            color: #111; 
+        }
+
+        /* 80% Content Area */
+        .sticker-content { width: 80%; height: 80%; position: relative; display: flex; flex-direction: column; }
+
+        /* Top Section - Centered */
+        .top-row { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 11px; margin-bottom: 10px; color: #333; }
+        
+        /* SVG Logo Scaling */
+        .logo-row { text-align: center; margin-bottom: 12px; }
+        .logo-row svg { height: 26px; width: auto; margin: 0 auto; display: block; } 
+
+        /* Order Info Block */
+        .order-info-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .order-text { font-size: 11px; }
+        .order-numbers { font-size: 13px; font-weight: 500; margin-top: 3px; }
+        
+        /* Tracking Badge - Ink Saving Uniform Outline */
+        .tracking-badge { display: flex; border: 1px solid #000; border-radius: 2px; overflow: hidden; height: 32px; }
+        .tracking-text { padding: 4px 10px; background: white; display: flex; flex-direction: column; justify-content: center; font-weight: 500;}
+        .tracking-text span { font-size: 7px; font-weight: normal; color: #000; text-transform: uppercase;}
+        .tracking-text strong { font-size: 14px; line-height: 1; text-transform: uppercase; color: #000; }
+        .tracking-color-strip { width: 8px; border-left: 1px solid #000; }
+        
+        /* Middle Grid */
+        .middle-grid { display: flex; justify-content: space-between; margin-top: 15px; margin-bottom: 15px; font-size: 12px; line-height: 1.4; }
+        .receiver-section { flex: 1; }
+        .payment-section { text-align: right; flex: 1; }
+        .section-title { font-weight: 600; font-size: 13px; margin-bottom: 5px; }
+        .payment-status-red { color: #000; font-weight: 600; }
+        .payment-status-blue { color: #000; font-weight: 600; font-size: 20px; text-transform: uppercase; }
+
+        /* Additional Info */
+        .additional-info { font-size: 11px; margin-bottom: 15px; min-height: 14px; }
+
+        /* Barcode Area */
+        .barcode-container { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: auto; margin-bottom: 15px; }
+        .barcode-container svg { width: 80%; height: 40px; }
+        .barcode-text { font-size: 10px; margin-top: 3px; text-align: center;}
+
+        /* Bottom Details Box */
+        .bottom-box { border: 1px solid #666; border-radius: 6px; padding: 8px 10px; display: flex; justify-content: space-between; font-size: 10px; line-height: 1.3; margin-top: 5px; }
+        .box-col { display: flex; flex-direction: column; }
+        .box-col span:first-child { font-weight: 500; color: #333; }
+
+        /* Responsive Mobile View */
+        @media (max-width: 768px) {
+            body { flex-direction: column; height: auto; overflow: auto; }
+            .form-container { width: 100%; height: auto; border-right: none; border-bottom: 1px solid #ddd; }
+            .preview-container { width: 100%; height: auto; min-height: 100vh; }
+        }
+
+        /* Strictly format Print Output */
+        @media print {
+            @page { size: A6 portrait; margin: 0; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+            body { background: white !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
+            .form-container, .preview-container { display: none !important; }
+            #printContainer { display: flex !important; justify-content: center; align-items: center; width: 105mm; height: 148.5mm; page-break-after: avoid; page-break-before: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LEFT SIDE: INPUTS -->
+    <div class="form-container">
+        <h2>Instore Sticker</h2>
+        <form id="stickerForm">
+            
+            <div class="form-group">
+                <label>Delivery Method</label>
+                <select id="trackingMethod">
+                    <option value="CC">Click & Collect</option>
+                    <option value="LETA">LETA</option>
+                    <option value="FARGO">FARGO</option>
+                </select>
+            </div>
+
+            <div id="orderNumberAvailabilityBlock" class="form-group hidden">
+                <label>Online Orders?</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="hasOrderNo" value="yes"> Yes</label>
+                    <label><input type="radio" name="hasOrderNo" value="no" checked> No</label>
+                </div>
+            </div>
+
+            <div id="manualOrderBlock" class="form-row hidden">
+                <div class="form-group">
+                    <label>Order Number</label>
+                    <input type="text" id="manualOrderKE" placeholder="e.g. KE_473194">
+                </div>
+                <div class="form-group">
+                    <label>Delivery Number</label>
+                    <input type="text" id="manualOrderKEFFS" placeholder="e.g. KEFFS012200421">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Customer Name</label>
+                    <input type="text" id="receiverName" placeholder="e.g. Joe Doe">
+                    <div id="nameError" class="error">Atleast 2 names</div>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="text" id="receiverPhone" placeholder="e.g. 0712345678">
+                    <div id="phoneError" class="error">Phone must be 10-15 characters.</div>
+                </div>
+            </div>
+
+            <div class="form-group" id="deliveryAddressBlock" class="hidden">
+                <label>Delivery Address</label>
+                <input type="text" id="deliveryAddress" placeholder="e.g. Ruaka, Road House 16">
+            </div>
+
+            <div class="form-group">
+                <label>Additional Information</label>
+                <input type="text" id="additionalInfo" placeholder="e.g. Call upon arrival">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Payment Status</label>
+                    <select id="paymentStatus">
+                        <option value="PAID">Paid</option>
+                        <option value="NOT_PAID">Not Paid</option>
+                    </select>
+                    <div id="paymentErrorFargo" class="error">FARGO orders MUST be PAID.</div>
+                </div>
+                <div class="form-group hidden" id="amountBlock">
+                    <label>Amount (KES) *Required</label>
+                    <input type="number" id="paymentAmount" placeholder="e.g. 1000">
+                    <div id="amountError" class="error">Amount is required.</div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Processed By</label>
+                    <input type="text" id="processedBy" placeholder="e.g. Joe Doe" autocomplete="off">
+                    <ul id="processedByList" class="autocomplete-list hidden"></ul>
+                </div>
+                <div class="form-group">
+                    <label>Follow up Person (if need be)</label>
+                    <input type="text" id="followupPerson" placeholder="e.g. Jane Doe" autocomplete="off">
+                    <ul id="followupPersonList" class="autocomplete-list hidden"></ul>
+                </div>
+            </div>
+            
+            <div class="btn-group">
+                <button type="button" class="btn-clear" onclick="clearForm()">Clear Data</button>
+                <button type="button" class="btn-pdf" id="btnPdf" onclick="downloadPDF()">Download PDF</button>
+                <button type="button" class="btn-print" id="btnPrint" onclick="printSticker()">PRINT A6 STICKER</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- RIGHT SIDE: PREVIEW -->
+    <div class="preview-container">
+        <div class="a6-paper" id="stickerPaper">
+            <div class="sticker-content">
+                
+                <div class="top-row">
+                    <span>Instore Order:</span>
+                    <span id="prevDate"></span>
+                </div>
+
+                <div class="logo-row">
+                    <svg viewBox="0 0 188 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M57.9108 23.8H71.1548V19.544H62.9508V15.974H70.2169V12.012H62.9508V8.442H71.1548V4.2H57.9108V23.8ZM87.5909 15.358C85.6728 18.41 83.8108 19.684 81.4168 19.684C78.3088 19.684 76.5028 17.5 76.5028 13.706C76.5028 10.108 78.1688 8.316 80.7309 8.316C82.4248 8.316 83.8248 9.072 84.2589 11.592H89.2989C88.7528 6.79 85.6869 3.808 80.7868 3.808C75.1028 3.808 71.3648 7.82599 71.3648 13.986C71.3648 20.188 75.1028 24.192 81.2488 24.192C85.2669 24.192 87.9968 22.512 89.8028 20.244H96.6768V23.8H101.689V4.2H94.5769L87.5909 15.358ZM96.6768 16.31H92.2388L96.6768 9.1V16.31ZM47.1588 4.2H39.7948V23.8H47.1588C52.9969 23.8 56.7628 19.95 56.7628 14C56.7628 8.05 52.9969 4.2 47.1588 4.2ZM47.0888 19.544H44.8348V8.442H47.0888C50.0008 8.442 51.6388 10.5 51.6388 14C51.6388 17.486 50.0008 19.544 47.0888 19.544ZM159.537 3.808C153.615 3.808 149.639 7.826 149.639 14C149.639 20.174 153.615 24.192 159.537 24.192C165.473 24.192 169.435 20.174 169.435 14C169.435 7.82601 165.473 3.808 159.537 3.808ZM159.537 19.684C156.625 19.684 154.791 17.738 154.791 14C154.791 10.262 156.625 8.316 159.537 8.316C162.463 8.316 164.283 10.262 164.283 14C164.283 17.738 162.463 19.684 159.537 19.684ZM102.949 8.442H107.891V23.8H112.931V8.442H117.873V4.2H102.949L102.949 8.442ZM182.301 4.2V14.994L175.805 4.2H170.583V23.8H175.455V12.558L182.217 23.8H187.173V4.2L182.301 4.2ZM142.499 4.2H137.459V23.8H150.101V19.558H142.499V4.2ZM130.963 11.676H124.173V4.2H119.133V23.8H124.173V15.904H130.963V23.8H136.003V4.2H130.963V11.676Z" fill="#3643BA"></path>
+                        <path d="M25.5711 0C14.6267 0 1.01309 11.3236 1.01309 20.7085C1.01309 25.5554 4.73612 28 9.65333 28C13.264 28 17.6333 26.6794 21.848 24.1365V5.40893C20.7241 7.33366 15.4416 15.0888 11.1987 19.2193C9.03518 21.3266 7.32118 22.2398 5.84602 22.2398C4.18821 22.2398 3.40146 21.1159 3.40146 19.4441C3.40146 11.8575 16.1722 1.99498 24.6298 1.99498C28.114 1.99498 30.3618 3.54039 30.3618 6.54692C30.3618 9.30055 28.4933 12.7566 25.3041 15.9458V21.7481C30.8676 17.3507 34.1972 11.7451 34.1972 7.22127C34.1972 2.4586 30.4883 0 25.5711 0Z" fill="#3643BA"></path>
+                    </svg>
+                </div>
+
+                <div class="order-info-row">
+                    <div>
+                        <div class="order-text">Order Number:</div>
+                        <div class="order-numbers" id="prevOrderNumber"></div>
+                    </div>
+                    <div class="tracking-badge">
+                        <div class="tracking-text">
+                            <span>Tracking method</span>
+                            <strong id="prevTrackingName"></strong>
+                        </div>
+                        <div class="tracking-color-strip" id="prevTrackingColor"></div>
+                    </div>
+                </div>
+
+                <div class="middle-grid">
+                    <div class="receiver-section">
+                        <div class="section-title">Receiver:</div>
+                        <div id="prevName">Name</div>
+                        <div id="prevPhone">Phone</div>
+                        <div id="prevAddress"></div>
+                    </div>
+                    <div class="payment-section">
+                        <div class="section-title">Payment:</div>
+                        <div id="prevPaymentBlock"></div>
+                    </div>
+                </div>
+
+                <div class="additional-info" id="prevExtraNote"></div>
+
+                <div class="barcode-container">
+                    <svg viewBox="0 0 200 50" preserveAspectRatio="none">
+                        <rect x="0" y="0" width="100%" height="100%" fill="white"/>
+                        <path d="M10,0 v50 M14,0 v50 M20,0 v50 M22,0 v50 M30,0 v50 M32,0 v50 M36,0 v50 M42,0 v50 M44,0 v50 M50,0 v50 M56,0 v50 M60,0 v50 M64,0 v50 M70,0 v50 M72,0 v50 M80,0 v50 M84,0 v50 M90,0 v50 M92,0 v50 M96,0 v50 M100,0 v50 M104,0 v50 M110,0 v50 M116,0 v50 M118,0 v50 M124,0 v50 M128,0 v50 M134,0 v50 M136,0 v50 M140,0 v50 M148,0 v50 M152,0 v50 M156,0 v50 M162,0 v50 M164,0 v50 M170,0 v50 M174,0 v50 M180,0 v50 M182,0 v50 M188,0 v50 M192,0 v50" stroke="black" stroke-width="0.75"/>
+                        <path d="M16,0 v50 M26,0 v50 M38,0 v50 M48,0 v50 M54,0 v50 M66,0 v50 M76,0 v50 M86,0 v50 M106,0 v50 M114,0 v50 M122,0 v50 M132,0 v50 M144,0 v50 M150,0 v50 M158,0 v50 M168,0 v50 M178,0 v50 M186,0 v50 M196,0 v50" stroke="black" stroke-width="1.5"/>
+                    </svg>
+                    <div class="barcode-text" id="prevBarcodeText"></div>
+                </div>
+
+                <div class="bottom-box">
+                    <div class="box-col">
+                        <span>Store:</span>
+                        <span>Decathlon</span>
+                        <span id="prevStoreName"></span>
+                    </div>
+                    <div class="box-col">
+                        <span>Contacts:</span>
+                        <span id="prevStoreContact"></span>
+                    </div>
+                    <div class="box-col">
+                        <span>Processed by:</span>
+                        <span id="prevProcessedBy"></span>
+                        <span id="prevFollowupBy"></span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+     const staffNamesArray = [
+        // City Mall
+        "Wilkistar Nadzuwah", "Antony Mwangi", "Rosebell Njenga", "Stephen Luckson", 
+        "Brian Aseka", "Leon Lubanga", "Abdul Mwaleso", "Richard Sinema", 
+        "George Odera", "Ibrahim Katana",
+
+        // Two Rivers
+        "Brian Kimani", "Joseph Irungu", "Martha Aluoch", "Frank Njuguna", 
+        "Kyalo Mulatya", "Clement Ooko", "Reuben Njoroge", "Calvin Nyamwange", 
+        "Mercy Chebet", "Abraham Dawo", "Daniel Kuloba", "Ian Koskei", 
+        "Prisca Ndiritu", "Risper Wanyoho", "Mary Wambui", "Bryson Mwandawiro", 
+        "Derrick Mumo", "Eugene Odhiambo", "Griffins Mackenzie", "Brenda Wambui", 
+        "Linnet Njeri",
+
+        // The Hub Karen
+        "Sammy Malova", "Francis Macharia", "Evans Mulili", "Carlos Joshua", 
+        "Joe Irungu", "Samuel Mugo", "Calvinces Osome", "Charles Njonjo", 
+        "Eugene Okech", "Dennis Nyingi", "Caren Musungu", "Ricarda Ajemah Chayugah", 
+        "Allan Victor Kiprop", "Trevoh Peter", "Stephen Sewe", "Erolis Kipchirchir", 
+        "Caleb Odhiambo", "Brian Oyoo", "Eunice Waithera", "Joseph Wambugu", 
+        "Purity Njeri", "Rosemary Chege", "Winnie Njeri",
+
+        // Westgate
+        "Godfrey Moire", "David Wanyonyi", "Allan Dullu", "Sheila Ndunge", 
+        "Jackline Nyambura", "Godfrey Cheruiyot", "Samantha Wangeci", "Abby Njeri", 
+        "Benson Nduva", "Brian Mahinda", "Cavin Otieno", "Effie Achieng", 
+        "Faith Njeri", "Jemimmah Jeruto", "Linnet Wairimu", "Marion Njeri", 
+        "Rebeccah Maria Ominde", "Vincent Mosoti", "Anita Kagwiria", "Elgar Cherono", 
+        "Antony Charagu", "Bernice Njeri", "Mary Wanjiku", "Maryann Khamusabu", 
+        "Sullivan Maria"
+    ];
+
+    const storeMapping = {
+        // City Mall Entries
+        "Wilkistar Nadzuwah": { name: "City Mall", contact: "0142629971", code: "C" },
+        "Antony Mwangi": { name: "City Mall", contact: "0142629971", code: "C" },
+        "Rosebell Njenga": { name: "City Mall", contact: "0142629971", code: "C" },
+        "Stephen Luckson": { name: "City Mall", contact: "0142629971", code: "C" },
+        "Brian Aseka": { name: "City Mall", contact: "0142629971", code: "C" },
+        "Leon Lubanga": { name: "City Mall", contact: "0142629971", code: "C" },
+        "Abdul Mwaleso": { name: "City Mall", contact: "0142629971", code: "C" },
+        "Richard Sinema": { name: "City Mall", contact: "0142629971", code: "C" },
+        "George Odera": { name: "City Mall", contact: "0142629971", code: "C" },
+        "Ibrahim Katana": { name: "City Mall", contact: "0142629971", code: "C" },
+
+        // Two Rivers Entries
+        "Brian Kimani": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Joseph Irungu": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Martha Aluoch": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Frank Njuguna": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Kyalo Mulatya": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Clement Ooko": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Reuben Njoroge": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Calvin Nyamwange": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Mercy Chebet": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Abraham Dawo": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Daniel Kuloba": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Ian Koskei": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Prisca Ndiritu": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Risper Wanyoho": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Mary Wambui": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Bryson Mwandawiro": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Derrick Mumo": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Eugene Odhiambo": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Griffins Mackenzie": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Brenda Wambui": { name: "Two Rivers", contact: "0768531604", code: "T" },
+        "Linnet Njeri": { name: "Two Rivers", contact: "0768531604", code: "T" },
+
+        // The Hub Karen Entries
+        "Sammy Malova": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Francis Macharia": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Evans Mulili": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Carlos Joshua": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Joe Irungu": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Samuel Mugo": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Calvinces Osome": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Charles Njonjo": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Eugene Okech": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Dennis Nyingi": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Caren Musungu": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Ricarda Ajemah Chayugah": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Allan Victor Kiprop": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Trevoh Peter": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Stephen Sewe": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Erolis Kipchirchir": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Caleb Odhiambo": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Brian Oyoo": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Eunice Waithera": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Joseph Wambugu": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Purity Njeri": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Rosemary Chege": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+        "Winnie Njeri": { name: "The Hub Karen", contact: "0746743638", code: "H" },
+
+        // Westgate Entries
+        "Godfrey Moire": { name: "Westgate", contact: "0799617903", code: "W" },
+        "David Wanyonyi": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Allan Dullu": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Sheila Ndunge": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Jackline Nyambura": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Godfrey Cheruiyot": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Samantha Wangeci": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Abby Njeri": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Benson Nduva": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Brian Mahinda": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Cavin Otieno": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Effie Achieng": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Faith Njeri": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Jemimmah Jeruto": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Linnet Wairimu": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Marion Njeri": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Rebeccah Maria Ominde": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Vincent Mosoti": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Anita Kagwiria": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Elgar Cherono": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Antony Charagu": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Bernice Njeri": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Mary Wanjiku": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Maryann Khamusabu": { name: "Westgate", contact: "0799617903", code: "W" },
+        "Sullivan Maria": { name: "Westgate", contact: "0799617903", code: "W" }
+    };
+
+        const defaultStore = { name: "Two Rivers", contact: "0768531604", code: "T" };
+
+        document.getElementById('stickerForm').addEventListener('input', runValidationsAndUpdate);
+        document.getElementById('trackingMethod').addEventListener('change', handleStructuralChanges);
+        document.getElementById('paymentStatus').addEventListener('change', handleStructuralChanges);
+        document.querySelectorAll('input[name="hasOrderNo"]').forEach(el => el.addEventListener('change', handleStructuralChanges));
+
+        function getFormattedDateDisplay() {
+            return new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+        document.getElementById('prevDate').innerText = getFormattedDateDisplay();
+
+        function getFormattedDateCompact() {
+            const d = new Date();
+            return `${String(d.getDate()).padStart(2, '0')}${String(d.getMonth() + 1).padStart(2, '0')}${d.getFullYear()}`;
+        }
+
+        function formatNameInitial(fullName) {
+            if (!fullName) return '';
+            const words = fullName.trim().split(/\s+/);
+            if (words.length >= 2) return `${words[0]} ${words[1].charAt(0).toUpperCase()}`;
+            return words[0];
+        }
+
+        function setupAutocomplete(inputId, listId) {
+            const input = document.getElementById(inputId);
+            const list = document.getElementById(listId);
+
+            input.addEventListener('input', function() {
+                const val = this.value.trim().toLowerCase();
+                list.innerHTML = '';
+                if (val.length >= 3) {
+                    const matches = staffNamesArray.filter(n => n.toLowerCase().includes(val)).slice(0, 3);
+                    if (matches.length > 0) {
+                        matches.forEach(match => {
+                            const li = document.createElement('li');
+                            li.textContent = match;
+                            li.onclick = () => {
+                                input.value = match;
+                                list.classList.add('hidden');
+                                runValidationsAndUpdate();
+                            };
+                            list.appendChild(li);
+                        });
+                        list.classList.remove('hidden');
+                    } else {
+                        list.classList.add('hidden');
+                    }
+                } else {
+                    list.classList.add('hidden');
+                }
+            });
+
+            document.addEventListener('click', function(e) {
+                if (e.target !== input) list.classList.add('hidden');
+            });
+        }
+        setupAutocomplete('processedBy', 'processedByList');
+        setupAutocomplete('followupPerson', 'followupPersonList');
+
+        function handleStructuralChanges() {
+            const method = document.getElementById('trackingMethod').value;
+            const hasOrderStr = document.querySelector('input[name="hasOrderNo"]:checked').value;
+            const payment = document.getElementById('paymentStatus').value;
+
+            const addressBlock = document.getElementById('deliveryAddressBlock');
+            const orderAvailBlock = document.getElementById('orderNumberAvailabilityBlock');
+            const manualBlock = document.getElementById('manualOrderBlock');
+            const amountBlock = document.getElementById('amountBlock');
+
+            if (method === 'CC') {
+                addressBlock.classList.add('hidden');
+                orderAvailBlock.classList.add('hidden');
+                manualBlock.classList.add('hidden');
+            } else {
+                addressBlock.classList.remove('hidden');
+                orderAvailBlock.classList.remove('hidden');
+                if (hasOrderStr === 'yes') {
+                    manualBlock.classList.remove('hidden');
+                } else {
+                    manualBlock.classList.add('hidden');
+                }
+            }
+
+            if (payment === 'NOT_PAID') {
+                amountBlock.classList.remove('hidden');
+            } else {
+                amountBlock.classList.add('hidden');
+            }
+
+            runValidationsAndUpdate();
+        }
+
+        function runValidationsAndUpdate() {
+            let isValid = true;
+            const method = document.getElementById('trackingMethod').value;
+            const payment = document.getElementById('paymentStatus').value;
+            const amount = document.getElementById('paymentAmount').value.trim();
+            const nameField = document.getElementById('receiverName').value.trim();
+            const phoneField = document.getElementById('receiverPhone').value.trim();
+
+            const nameWords = nameField.split(/\s+/).filter(w => w.length > 0);
+            if (nameWords.length !== 2 && nameField.length > 0) {
+                document.getElementById('nameError').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('nameError').style.display = 'none';
+            }
+
+            if (phoneField.length > 0 && (phoneField.length < 10 || phoneField.length > 15)) {
+                document.getElementById('phoneError').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('phoneError').style.display = 'none';
+            }
+
+            if (payment === 'NOT_PAID' && method === 'FARGO') {
+                document.getElementById('paymentErrorFargo').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('paymentErrorFargo').style.display = 'none';
+            }
+
+            if (payment === 'NOT_PAID' && method !== 'FARGO') {
+                if (amount === '') {
+                    document.getElementById('amountError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('amountError').style.display = 'none';
+                }
+            } else {
+                document.getElementById('amountError').style.display = 'none';
+            }
+
+            document.getElementById('btnPrint').disabled = !isValid;
+            document.getElementById('btnPdf').disabled = !isValid;
+
+            updatePreview();
+        }
+
+        function clearForm() {
+            document.getElementById('stickerForm').reset();
+            handleStructuralChanges();
+        }
+        
+        // ----------------------------------------------------
+        // GOOGLE SHEETS LOGGING FUNCTION
+        // ----------------------------------------------------
+        function logDataToGoogleSheet() {
+            // Replace with your Web App URL from Google Apps Script
+            const scriptURL = "https://script.google.com/macros/s/AKfycbyy9Rc3uskL6ye6ets0-OOx6Z7OiDVxGcQfaLjvgaF9mZ1k0x-i0J4wNA9ZfJLo0OTlYA/exec"; 
+            
+            const rawFollowup = document.getElementById('followupPerson').value.trim();
+            const rawProcessed = document.getElementById('processedBy').value.trim();
+            
+            const matchedKey = Object.keys(storeMapping).find(k => k.toLowerCase() === rawProcessed.toLowerCase());
+            const initialStore = matchedKey ? storeMapping[matchedKey].name : defaultStore.name;
+            
+            let followupStoreName = "";
+            let followupName = "";
+            
+            if (rawFollowup !== "") {
+                const matchedFollowupKey = Object.keys(storeMapping).find(k => k.toLowerCase() === rawFollowup.toLowerCase());
+                followupStoreName = matchedFollowupKey ? storeMapping[matchedFollowupKey].name : defaultStore.name;
+                followupName = rawFollowup;
+            }
+
+            let paymentMethod = document.getElementById('paymentStatus').value;
+            let displayPaymentStatus = paymentMethod === 'PAID' ? 'Paid' : 'Not Paid';
+
+            const data = {
+                orderNumber: document.getElementById('prevOrderNumber').innerText,
+                deliveryMethod: document.getElementById('trackingMethod').value,
+                customerName: document.getElementById('receiverName').value.trim(),
+                phone: document.getElementById('receiverPhone').value.trim(),
+                paymentStatus: displayPaymentStatus,
+                processedBy: rawProcessed,
+                initialStore: initialStore,
+                followupBy: followupName,
+                followupStore: followupStoreName,
+                address: document.getElementById('deliveryAddress').value.trim(),
+                additionalInfo: document.getElementById('additionalInfo').value.trim()
+            };
+
+            fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify(data)
+            }).then(() => {
+                console.log("Successfully sent to Sheets");
+            }).catch((error) => {
+                console.error("Error sending to Sheets:", error);
+            });
+        }
+
+        // Delay execution of actions to guarantee the fetch isn't killed by the browser
+        function printSticker() {
+            logDataToGoogleSheet(); 
+            
+            setTimeout(() => {
+                const stickerElement = document.getElementById('stickerPaper');
+                const printWindow = window.open('', '_blank', 'width=800,height=600');
+                
+                printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>Print Sticker</title>
+                        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+                        <style>
+                            /* Base print styles mimicking the uniform look */
+                            * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                            @page { size: 105mm 148.5mm; margin: 0; }
+                            body { width: 105mm; height: 148.5mm; display: flex; justify-content: center; align-items: center; background: white; margin: 0; color: #111; }
+                            
+                            .a6-paper { width: 105mm; height: 148.5mm; display: flex; justify-content: center; align-items: center; background: white; position: relative; overflow: hidden; }
+                            .sticker-content { width: 80%; height: 80%; position: relative; display: flex; flex-direction: column; }
+                            
+                            .order-numbers { font-size: 13px; font-weight: 500; margin-top: 3px; }
+                            .section-title { font-weight: 600; font-size: 13px; margin-bottom: 5px; }
+                            .box-col span:first-child { font-weight: 500; color: #333; }
+                            
+                            .tracking-badge { display: flex; border: 1px solid #000; border-radius: 2px; overflow: hidden; height: 32px; }
+                            .tracking-text { padding: 4px 10px; background: white; display: flex; flex-direction: column; justify-content: center; font-weight: 500;}
+                            .tracking-text span { font-size: 7px; font-weight: normal; color: #000; text-transform: uppercase;}
+                            .tracking-text strong { font-size: 14px; line-height: 1; text-transform: uppercase; color: #000; }
+                            .tracking-color-strip { width: 8px; border-left: 1px solid #000; }
+                            
+                            .payment-status-red { color: #000; font-weight: 600; }
+                            .payment-status-blue { color: #000; font-weight: 600; font-size: 20px; text-transform: uppercase; }
+                            
+                            .top-row { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 11px; margin-bottom: 10px; color: #333; }
+                            .logo-row { text-align: center; margin-bottom: 12px; }
+                            .logo-row svg { height: 26px; width: auto; margin: 0 auto; display: block; } 
+                            .order-info-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+                            .order-text { font-size: 11px; }
+                            .middle-grid { display: flex; justify-content: space-between; margin-top: 15px; margin-bottom: 15px; font-size: 12px; line-height: 1.4; }
+                            .receiver-section { flex: 1; }
+                            .payment-section { text-align: right; flex: 1; }
+                            .additional-info { font-size: 11px; margin-bottom: 15px; min-height: 14px; }
+                            .barcode-container { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: auto; margin-bottom: 15px; }
+                            .barcode-container svg { width: 80%; height: 40px; }
+                            .barcode-text { font-size: 10px; margin-top: 3px; text-align: center;}
+                            .bottom-box { border: 1px solid #666; border-radius: 6px; padding: 8px 10px; display: flex; justify-content: space-between; font-size: 10px; line-height: 1.3; margin-top: 5px; }
+                            .box-col { display: flex; flex-direction: column; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="a6-paper">
+                            ${stickerElement.innerHTML}
+                        </div>
+                    </body>
+                    </html>
+                `);
+                
+                printWindow.document.close();
+                printWindow.focus();
+                setTimeout(() => {
+                    printWindow.print();
+                    printWindow.close();
+                }, 500);
+            }, 300); // 300ms delay to let the fetch complete first
+        }
+
+        function downloadPDF() {
+            logDataToGoogleSheet(); 
+            
+            setTimeout(() => {
+                const element = document.getElementById('stickerPaper');
+                element.style.boxShadow = 'none';
+
+                const currentOrderNo = document.getElementById('prevOrderNumber').innerText.trim().replace(/[^a-zA-Z0-9-_]/g, '_') || 'general';
+                const fileName = `sticker-${currentOrderNo}.pdf`;
+
+                const opt = {
+                    margin: 0,
+                    filename: fileName,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 3, useCORS: true },
+                    jsPDF: { unit: 'mm', format: 'a6', orientation: 'portrait' }
+                };
+
+                html2pdf().set(opt).from(element).save().then(() => {
+                    element.style.boxShadow = '0 4px 10px rgba(0,0,0,0.15)';
+                }).catch(err => {
+                    // Fallback for strict Google Sites environments where PDF blob downloads are totally blocked
+                    console.error("PDF generation blocked by browser security.", err);
+                    alert("Your browser security settings blocked the direct PDF download. Please use the 'Print A6 Sticker' button and select 'Save as PDF' instead.");
+                    element.style.boxShadow = '0 4px 10px rgba(0,0,0,0.15)';
+                });
+            }, 300);
+        }
+
+        function updatePreview() {
+            const method = document.getElementById('trackingMethod').value;
+            const hasManualOrder = !document.getElementById('manualOrderBlock').classList.contains('hidden');
+            const name = document.getElementById('receiverName').value.trim() || 'Name';
+            const phone = document.getElementById('receiverPhone').value.trim() || 'Phone';
+            const address = document.getElementById('deliveryAddress').value.trim();
+            const addInfo = document.getElementById('additionalInfo').value.trim();
+            const payment = document.getElementById('paymentStatus').value;
+            const amount = document.getElementById('paymentAmount').value.trim();
+            
+            const rawProcessor = document.getElementById('processedBy').value.trim();
+            const rawFollowup = document.getElementById('followupPerson').value.trim();
+            
+            const matchedKey = Object.keys(storeMapping).find(k => k.toLowerCase() === rawProcessor.toLowerCase());
+            const storeDetails = matchedKey ? storeMapping[matchedKey] : defaultStore;
+
+            const matchedFollowupKey = Object.keys(storeMapping).find(k => k.toLowerCase() === rawFollowup.toLowerCase());
+            const followupStoreDetails = matchedFollowupKey ? storeMapping[matchedFollowupKey] : defaultStore;
+
+            const processedFormatted = formatNameInitial(rawProcessor) || 'N/A';
+            const followupFormatted = formatNameInitial(rawFollowup);
+
+            let orderNumberDisplay = '';
+            if (hasManualOrder) {
+                const ke = document.getElementById('manualOrderKE').value.trim();
+                const keffs = document.getElementById('manualOrderKEFFS').value.trim();
+                orderNumberDisplay = (ke || 'KE_XXXXX') + ' | ' + (keffs || 'KEFFSXXXXX');
+            } else {
+                const words = name.split(/\s+/).filter(w => w.length > 0);
+                let initials = 'XX';
+                if (words.length >= 2) initials = (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+                else if (words.length === 1) initials = words[0].charAt(0).toUpperCase() + 'X';
+                
+                const dateStr = getFormattedDateCompact();
+                orderNumberDisplay = `${initials}${dateStr}${storeDetails.code}`;
+            }
+
+            document.getElementById('prevOrderNumber').innerText = orderNumberDisplay;
+            document.getElementById('prevBarcodeText').innerText = orderNumberDisplay;
+            
+            document.getElementById('prevTrackingName').innerText = method;
+            
+            // Indicator strip colors
+            const colorStrip = document.getElementById('prevTrackingColor');
+            if (method === 'CC') colorStrip.style.background = 'black';
+            if (method === 'LETA') colorStrip.style.background = 'red';
+            if (method === 'FARGO') colorStrip.style.background = '#2e8b57'; 
+
+            document.getElementById('prevName').innerText = name;
+            document.getElementById('prevPhone').innerText = phone;
+            document.getElementById('prevAddress').innerText = method !== 'CC' && address ? address : '';
+
+            let paymentHtml = '';
+            if (payment === 'PAID') {
+                paymentHtml = `<div class="payment-status-blue">PAID</div>`;
+            } else if (payment === 'NOT_PAID' && method !== 'FARGO') {
+                const payText = method === 'LETA' ? 'Pay on Delivery' : 'Pay on Collection';
+                const formattedAmount = amount ? Number(amount).toLocaleString() : '0';
+                paymentHtml = `
+                    <div class="payment-status-red">${payText}</div>
+                    <div><b>Till Number: 573399</b></div>
+                    <div><b>KES ${formattedAmount}</b></div>
+                `;
+            }
+            document.getElementById('prevPaymentBlock').innerHTML = paymentHtml;
+            document.getElementById('prevExtraNote').innerText = addInfo;
+
+            document.getElementById('prevStoreName').innerText = storeDetails.name;
+            document.getElementById('prevStoreContact').innerText = storeDetails.contact;
+            
+            document.getElementById('prevProcessedBy').innerText = processedFormatted !== 'N/A' ? processedFormatted : '';
+            
+            document.getElementById('prevFollowupBy').innerHTML = followupFormatted ? `Follow up by: ${followupFormatted}<br>(${followupStoreDetails.name})` : '';
+        }
+
+        handleStructuralChanges();
+    </script>
+</body>
+</html>
