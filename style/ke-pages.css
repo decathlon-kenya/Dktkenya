@@ -1509,3 +1509,398 @@
     gap: 4px;
   }
 }
+/* ==========================================================================
+   Gift Cards — Lively Visual Add-On (append to ke-pages.css)
+   Scoped strictly to .ke-gc-* so policy pages stay untouched.
+   ========================================================================== */
+
+.ke-gc-hero-bg {
+  background: linear-gradient(
+    125deg,
+    rgba(16, 22, 68, 0.94) 0%,
+    rgba(54, 67, 186, 0.88) 58%,
+    rgba(0, 150, 120, 0.78) 100%
+  ) !important;
+}
+
+.ke-gc-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 36px 48px;
+  align-items: center;
+}
+
+.ke-gc-hero-kicker {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #ffdd3b;
+  color: #101318;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+/* Stacked 3D CSS Gift Card Mockup */
+.ke-gc-card-stack {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  aspect-ratio: 1.58 / 1;
+  margin: 12px auto;
+}
+
+.ke-gc-card-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ffdd3b 0%, #ffc400 100%);
+  transform: rotate(-7deg) translate(-12px, 10px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+}
+
+.ke-gc-card-front {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 88% 18%, rgba(255, 221, 59, 0.35) 0%, rgba(255, 221, 59, 0) 42%),
+    radial-gradient(circle at 12% 95%, rgba(0, 212, 168, 0.45) 0%, rgba(0, 212, 168, 0) 48%),
+    linear-gradient(135deg, #2732a1 0%, #3643ba 55%, #1982a8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 24px 50px rgba(10, 14, 40, 0.42);
+  transform: rotate(3deg);
+  transition: transform 0.3s ease;
+}
+
+.ke-gc-card-stack:hover .ke-gc-card-front {
+  transform: rotate(0deg) scale(1.02);
+}
+
+.ke-gc-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ke-gc-card-brand {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.ke-gc-card-country {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.ke-gc-card-mid {
+  margin: auto 0;
+}
+
+.ke-gc-card-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.86);
+  margin-bottom: 4px;
+}
+
+.ke-gc-card-val {
+  display: block;
+  font-size: clamp(24px, 3vw, 31px);
+  font-weight: 800;
+  line-height: 1.05;
+  color: #ffdd3b;
+  letter-spacing: -0.02em;
+}
+
+.ke-gc-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Vibrant Quick-Stat Ribbon */
+.ke-gc-ribbon {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 6px;
+}
+
+.ke-gc-chip {
+  padding: 16px 18px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ke-gc-chip-yellow { background: #fff5bf; color: #101318; border-bottom: 3px solid #f0be00; }
+.ke-gc-chip-blue   { background: #eef0fc; color: #1c246b; border-bottom: 3px solid #3643ba; }
+.ke-gc-chip-teal   { background: #e6f7f1; color: #0b5c45; border-bottom: 3px solid #00a878; }
+.ke-gc-chip-coral  { background: #fff0ec; color: #9c2b12; border-bottom: 3px solid #e84826; }
+
+.ke-gc-chip strong {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.ke-gc-chip span {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+/* Colorful Occasion Photo Cards */
+.ke-gc-occasions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ke-gc-occ-card {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: #14192e;
+}
+
+.ke-gc-occ-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.ke-gc-occ-card:hover img {
+  transform: scale(1.05);
+}
+
+.ke-gc-occ-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(12, 16, 36, 0.82) 0%, rgba(12, 16, 36, 0.15) 55%, rgba(12, 16, 36, 0) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 18px;
+  color: #ffffff;
+}
+
+.ke-gc-occ-tag {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.ke-gc-tag-yellow { background: #ffdd3b; color: #101318; }
+.ke-gc-tag-teal   { background: #00b884; color: #ffffff; }
+.ke-gc-tag-coral  { background: #e84826; color: #ffffff; }
+.ke-gc-tag-blue   { background: #3643ba; color: #ffffff; }
+
+.ke-gc-occ-overlay h3 {
+  margin: 0 0 3px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.ke-gc-occ-overlay p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Numbered Visual Steps */
+.ke-gc-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 32px;
+}
+
+.ke-gc-step-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ke-gc-num-dot {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.ke-gc-num-blue   { background: #3643ba; }
+.ke-gc-num-teal   { background: #00a878; }
+.ke-gc-num-coral  { background: #e84826; }
+
+.ke-gc-step-box h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ke-ink);
+}
+
+.ke-gc-step-box p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ke-text);
+  line-height: 1.5;
+}
+
+/* Short Rules Strip (replaces dull ledger wall of text) */
+.ke-gc-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 28px;
+}
+
+.ke-gc-rule {
+  padding: 16px 0 14px;
+  border-top: 2px solid var(--ke-border);
+}
+
+.ke-gc-rule h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ke-ink);
+}
+
+.ke-gc-rule p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ke-text);
+  line-height: 1.45;
+}
+
+/* High-Energy Corporate Banner */
+.ke-gc-b2b-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 28px 40px;
+  align-items: center;
+  padding: 36px 40px;
+  border-radius: 18px;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 92% 15%, rgba(255, 221, 59, 0.25) 0%, rgba(255, 221, 59, 0) 45%),
+    linear-gradient(125deg, #161d4f 0%, #3643ba 65%, #0e7d6c 100%);
+}
+
+.ke-gc-b2b-band h2 {
+  margin: 8px 0 10px;
+  font-size: clamp(24px, 2.8vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.ke-gc-b2b-band p {
+  margin: 0 0 18px;
+  font-size: 15.5px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.ke-gc-b2b-band a:not(.ke-btn-light):not(.ke-btn-outline) {
+  color: #ffdd3b;
+}
+
+.ke-gc-b2b-media {
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+.ke-gc-b2b-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .ke-gc-hero-grid,
+  .ke-gc-b2b-band {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+
+  .ke-gc-ribbon,
+  .ke-gc-occasions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ke-gc-rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ke-gc-card-stack {
+    max-width: 340px;
+    margin: 6px auto 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .ke-gc-ribbon,
+  .ke-gc-occasions,
+  .ke-gc-steps,
+  .ke-gc-rules {
+    grid-template-columns: 1fr;
+  }
+
+  .ke-gc-occ-card {
+    aspect-ratio: 16 / 10;
+  }
+
+  .ke-gc-b2b-band {
+    padding: 26px 22px;
+  }
+
+  .ke-gc-card-front {
+    padding: 18px 20px;
+  }
+}
